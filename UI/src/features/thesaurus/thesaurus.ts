@@ -16,12 +16,12 @@ export interface WordLookupRequest {
   end: number
 }
 
-const endpoint = import.meta.env.VITE_ALTERNATIVES_API_URL?.trim()
-export const usesSampleData = !endpoint
+const apiUrl = import.meta.env.VITE_API_URL?.trim()
+export const usesSampleData = !apiUrl
 
 export async function lookupWord(request: WordLookupRequest, signal: AbortSignal): Promise<WordEntry | null> {
-  if (endpoint) {
-    const response = await fetch(endpoint, {
+  if (apiUrl) {
+    const response = await fetch(apiUrl + '/alternatives', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(request),
