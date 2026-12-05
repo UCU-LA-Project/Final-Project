@@ -5,6 +5,10 @@ def is_single_word(text: str) -> bool:
     return WORD.fullmatch(text) is not None
 
 
+def utf16_index(text: str, offset: int) -> int:
+    return len(text.encode("utf-16-le")[: offset * 2].decode("utf-16-le"))
+
+
 def utf16_slice(text: str, start: int, end: int) -> str | None:
     """Return text[start:end] with offsets counted in UTF-16 code units, as the browser counts them.
 
