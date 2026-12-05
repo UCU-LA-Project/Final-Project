@@ -65,7 +65,7 @@ The frontend uses `null` to show its empty state. A failed request shows a retry
 
 ### Connecting the frontend
 
-Set `VITE_ALTERNATIVES_API_URL` to the **full endpoint URL**, for example `http://localhost:8000/api/v1/alternatives` in `.env.local`, then restart Vite. The [lookup adapter](src/features/thesaurus/thesaurus.ts) sends the POST request and consumes the response directly. Leaving the variable unset runs the local fixture.
+`VITE_API_URL` is the backend base URL. `.env` sets it to `http://localhost:8000/api/v1` for `npm run dev`, and the [lookup adapter](src/features/thesaurus/thesaurus.ts) posts to `${VITE_API_URL}/alternatives`. Leaving the variable empty runs the local fixture.
 
 For GitHub Pages, set the repository Actions variable of the same name to the HTTPS endpoint and rebuild. A cross-origin backend must allow the frontend origin, the POST method, and the `Content-Type` header on CORS preflight.
 
