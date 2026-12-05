@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app import model
 from app.main import app
 
 URL = "/api/v1/alternatives"
@@ -22,10 +23,8 @@ def test_readme_example_returns_ranked_alternatives():
     assert response.status_code == 200
     body = response.json()
     assert body["part"] == "verb"
-    assert body["alternatives"][:2] == [
-        {"name": "compose", "gloss": "Create a piece of writing", "score": 94},
-        {"name": "draft", "gloss": "Write a first version", "score": 88},
-    ]
+    assert [(a["name"], a["score"]) for a in body["alternatives"]] == [("compose", 95), ("draft", 86)]
+    assert all(a["gloss"][0].isupper() for a in body["alternatives"])
 
 
 def test_alternatives_are_sorted_strongest_first():
@@ -61,6 +60,30 @@ def test_unknown_word_returns_null():
 
     assert response.status_code == 200
     assert response.json() is None
+
+
+def test_word_used_as_another_part_of_speech_gets_matching_alternatives():
+    body = post(term="important", sentence="It is important.", start=6, end=15).json()
+
+    assert body["part"] == "adjective"
+    assert [a["name"] for a in body["alternatives"]] == ["significant", "essential", "valuable"]
+
+
+def test_function_word_returns_null():
+    response = post(term="what", sentence="We write what we write.", start=9, end=13)
+
+    assert response.status_code == 200
+    assert response.json() is None
+
+
+def test_missing_model_returns_503(monkeypatch, tmp_path):
+    monkeypatch.setattr(model, "vectors", None)
+    monkeypatch.setattr(model, "MODEL_PATH", tmp_path / "missing.kv")
+
+    response = post(term="write", sentence="We write.", start=3, end=8)
+
+    assert response.status_code == 503
+    assert response.json() == {"error": "Word lookup is temporarily unavailable."}
 
 
 @pytest.mark.parametrize(

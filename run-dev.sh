@@ -10,7 +10,11 @@ fail() {
 
 command -v npm >/dev/null || fail "npm is not installed."
 [ -x backend/.venv/bin/uvicorn ] || fail "Backend is not set up. Run:
-  cd backend && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt"
+  cd backend && python3.13 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt"
+backend/.venv/bin/python -c "import gensim, nltk; nltk.pos_tag(['a']); nltk.corpus.wordnet.synsets('a')" 2>/dev/null || fail "Backend dependencies or NLTK data are missing. Run:
+  cd backend && source .venv/bin/activate && pip install -r requirements.txt && python -m nltk.downloader wordnet averaged_perceptron_tagger_eng"
+[ -f "${MODEL_PATH:-ml/models/skipgram.kv}" ] || fail "Word2Vec model is missing. Run:
+  cd ml && python3.13 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && python train_word2vec.py"
 [ -d UI/node_modules ] || fail "UI dependencies are missing. Run:
   cd UI && npm install"
 grep -qs '^VITE_API_URL=' UI/.env UI/.env.development || fail "VITE_API_URL is not set. Add this line to UI/.env:
