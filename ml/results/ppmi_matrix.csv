@@ -1,0 +1,2 @@
+tokens,vocab,window,alpha,count_nonzeros,ppmi_nonzeros,ppmi_density,csr_megabytes,asymmetry,top_k_energy,count_seconds,ppmi_seconds
+16718844,71290,5,0.75,28335341,22954467,4.52e-03,275.7,0.318,0.086,4.2,1.0
