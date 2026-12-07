@@ -1,0 +1,583 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Linear Algebra -- course project report template, Autumn 2026
+%% Ukrainian Catholic University, Faculty of Applied Sciences,
+%% Data Science Master Programme
+%%
+%% The title page is adapted from a template by WikiBooks, distributed
+%% by LaTeXTemplates.com under CC BY-NC-SA 3.0.
+%%
+%% HOW TO USE THIS TEMPLATE
+%%   1. Fill in the block marked "FILL IN" below: the stage of the report,
+%%      the title, the authors, the project card and the links.
+%%   2. One file serves all three milestones. Keep working in the same
+%%      file: interim report 1 grows into interim report 2, and that grows
+%%      into the final report.
+%%   3. Replace the grey guidance boxes with your own text. Before you
+%%      submit, set \showguidefalse so that any box you forgot disappears.
+%%   4. Do NOT change the font size, the paper size or the margins.
+%%      Page limits are counted in this format.
+%%   5. Compile with pdfLaTeX (the Overleaf default). The folder must
+%%      contain UCU-Apps.png (the logo); the example figure uses an image
+%%      shipped with every TeX distribution.
+%%
+%% PAGE LIMITS (counted automatically; see the end of the log file)
+%%   Interim reports 1 and 2: 2 pages, project card included.
+%%   Final report: at most 10 pages from the abstract to the end of the
+%%   Conclusion, figures and tables included. The title page, the
+%%   references and the appendices are not counted.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt,a4paper]{article}
+
+%----------------------------------------------------------------------
+%  Page layout: do not change
+%----------------------------------------------------------------------
+\usepackage[a4paper,left=20mm,right=20mm,top=20mm,bottom=25mm,
+            headheight=14pt,marginparwidth=16mm]{geometry}
+
+%----------------------------------------------------------------------
+%  Packages
+%----------------------------------------------------------------------
+\usepackage[english]{babel}
+% T1 encoding only together with the scalable Latin Modern fonts
+% (standard on Overleaf); otherwise fall back to the default encoding.
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}}{}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx}
+\usepackage{caption,subcaption}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{refcount}
+\usepackage{listings}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+% Margin notes are useful while drafting. Add the option "disable"
+% before you submit, or simply delete your \todo{} commands.
+\usepackage[colorinlistoftodos,textsize=scriptsize]{todonotes}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,
+            urlcolor=MidnightBlue]{hyperref}   % load hyperref last
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  FILL IN
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Stage of the report: 1 = interim report 1 (scoping memo),
+%                      2 = interim report 2 (working baseline),
+%                      3 = final report
+\newcommand{\stage}{2}
+
+\newcommand{\reporttitle}{Words relatedness: PPMI plus SVD versus Word2Vec [SVD]}
+\newcommand{\shorttitle}{Words relatedness}
+\newcommand{\reportauthors}{Oksana \textsc{Kukalets}\\
+  Oleksandr \textsc{Kornienko}\\
+  Liubomyr \textsc{Smerek}}
+
+% Project card: one line each. Keep it consistent with your registration;
+% if something has changed, update it here and say so in the report.
+\newcommand{\carddomain}{Text and documents}
+\newcommand{\cardmethod}{SVD and low-rank approximation}
+\newcommand{\cardobject}{Word relatedness matrix based on the text8 text corpus}
+\newcommand{\cardalgorithms}{PPMI matrix optimization with SVD, Gensim's Word2Vec model}
+\newcommand{\carddata}{text8, WordSim-353}
+\newcommand{\cardcode}{\url{https://github.com/UCU-LA-Project/Final-Project}}
+\newcommand{\cardvideo}{\url{https://link-to-your-recording}} % final only
+
+% Guidance boxes: set \showguidefalse before you submit.
+\newif\ifshowguide
+\showguidefalse
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  Template machinery: no need to read further than the next block
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Notation used in the course. Add your own macros here.
+\newcommand{\bR}{\mathbb{R}}
+\newcommand{\bC}{\mathbb{C}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\cond}{cond}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\trace}{trace}
+\DeclareMathOperator{\nnz}{nnz}
+\DeclareMathOperator*{\argmin}{argmin}
+
+% Theorem-like environments, numbered within sections
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Code listings
+\lstset{language=Python, basicstyle=\ttfamily\small, columns=fullflexible,
+  keepspaces=true, frame=lines, numbers=left, numberstyle=\tiny\color{gray},
+  commentstyle=\color{gray}, keywordstyle=\color{MidnightBlue}\bfseries,
+  showstringspaces=false, breaklines=true}
+
+% Guidance boxes
+\newcommand{\guide}[1]{\ifshowguide\par\smallskip\noindent
+  \colorbox{gray!12}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\itshape
+  \textbf{Guidance.} #1}}\par\smallskip\fi}
+
+% Stage names
+\newcommand{\stagename}{\ifcase\stage\or Interim report 1: scoping memo\or
+  Interim report 2: working baseline\or Final report\fi}
+
+% Running heads
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small\stagename}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Project card
+\newcommand{\projectcard}{%
+  \noindent
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\bfseries}p{3.0cm}
+                                  >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Domain        & \carddomain \\
+    Method family & \cardmethod \\
+    LA object     & \cardobject \\
+    Algorithms    & \cardalgorithms \\
+    Data          & \carddata \\
+    \ifnum\stage>1 Code & \cardcode \\ \fi
+    \ifnum\stage=3 Recording & \cardvideo \\ \fi
+    \bottomrule
+  \end{tabularx}\par}
+
+% Page counting: the main body runs from \bodystart to \bodyend
+\newcommand{\pagelimit}{\ifnum\stage=3 10\else 2\fi}
+\newcommand{\bodystart}{\label{body-start}}
+\newcommand{\bodyend}{\label{body-end}}
+\AtEndDocument{%
+  \refused{body-start}\refused{body-end}%
+  \edef\bodypages{\number\numexpr\getpagerefnumber{body-end}
+    -\getpagerefnumber{body-start}+1\relax}%
+  \typeout{}%
+  \typeout{*** Main body: \bodypages\space page(s); limit \pagelimit.}%
+  \typeout{}%
+  \ifnum\bodypages>\pagelimit\relax
+    \PackageWarningNoLine{LA-template}{Main body has \bodypages\space pages,
+      above the limit of \pagelimit}%
+  \fi}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\ifnum\stage=3
+%----------------------------------------------------------------------
+%  Final report: title page (not counted)
+%----------------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  {\large\scshape Ukrainian Catholic University\par}
+  {\scshape Faculty of Applied Sciences\quad$\cdot$\quad
+    Data Science Master Programme\par}
+  \vspace{1.6cm}
+  \rule{\linewidth}{0.5mm}\par\vspace{0.4cm}
+  {\LARGE\bfseries \reporttitle\par}
+  \vspace{0.3cm}
+  {\large Linear Algebra: course project, final report\par}
+  \vspace{0.2cm}
+  \rule{\linewidth}{0.5mm}\par
+  \vspace{1.2cm}
+  {\large\emph{Authors:}\par\smallskip \reportauthors\par}
+  \vspace{1.2cm}
+  \projectcard
+  \vfill
+    \IfFileExists{UCU-Apps.png}{\includegraphics[height=4cm]{UCU-Apps.png}\par}{}
+  \vspace{0.2cm}
+  {\large \today\par}
+\end{titlepage}
+
+%----------------------------------------------------------------------
+%  Abstract: opens the first page of the main body
+%----------------------------------------------------------------------
+\bodystart
+\begin{abstract}
+\guide{Five to eight sentences: the problem, the linear-algebra object,
+the methods you compared, the main quantitative result, and the main
+limitation. Write it last.}
+We compare two algorithms for completing a partially observed ratings
+matrix by a matrix of low rank~\cite[Sec.~III.5]{Strang}.
+\end{abstract}
+
+\else
+%----------------------------------------------------------------------
+%  Interim reports: compact header and project card (counted)
+%----------------------------------------------------------------------
+\bodystart
+\begin{center}
+  {\Large\bfseries \reporttitle\par}
+  \medskip
+  {\large \stagename\par}
+  \smallskip
+  \begin{tabular}{c}\reportauthors\end{tabular}\par
+  \smallskip
+  {\small Linear Algebra, UCU Data Science Master Programme, \today\par}
+\end{center}
+\projectcard
+\medskip
+\fi
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Problem and motivation}
+\label{sec:problem}
+
+\guide{Criterion A. What goes in, what comes out, and why it matters in
+practice. Who uses a solution to this problem, and what goes wrong
+without a good one? Give a short overview of the approaches in the
+literature and say which ones you chose and why.
+\emph{Interim report 1}: half a page.}
+
+Given a text corpus, we want a vector for every word whose cosines
+measure how related the words are; our text editor uses them to suggest
+related words for a selected word. Count-based methods factor a sparse
+word--context matrix by a truncated SVD; predictive ones, such as
+Word2Vec~\cite{Mikolov}, train a shallow network that implicitly factors
+a shifted PMI matrix~\cite{Levy}. We factor the PPMI matrix of text8 with
+our own randomized SVD~\cite{Halko} and compare it with ARPACK and
+Word2Vec.
+
+\noindent\textbf{Response to the feedback on interim report 1.} We select no
+keywords: the matrix covers all $V=71{,}290$ words that occur at least 5
+times in text8. This is Word2Vec's vocabulary, which keeps the comparison
+fair and covers 351 of the 353 test pairs; in sparse storage the matrix
+takes only 276\,MB. The success criteria below are now quantitative.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Linear-algebra formulation}
+\label{sec:formulation}
+
+\guide{Criterion A. State the problem precisely as a linear-algebra
+problem: the matrix (its size, its entries, its structure: sparse,
+symmetric, positive definite, low rank), the unknowns, and what you need
+to do with the matrix. Explain why this structure suggests your methods.
+\emph{Interim report 1}: this section is the core of the memo.}
+
+Let $M\in\bR^{V\times V}$ be the PPMI matrix,
+$M_{ij}=\max\bigl(0,\log\frac{P(i,j)}{P(i)P(j)}\bigr)$, with the
+probabilities estimated from the co-occurrence counts of word $i$ and
+context word $j$ in text8. $M$ is sparse (22.95 million nonzeros, 0.45\%
+of its entries), nonnegative and not symmetric, and its spectrum is flat:
+$\sigma_1/\sigma_{100}=10.2$, and the top 100 singular values hold only
+8.6\% of $\|M\|_F^2$. We need the truncated SVD, the best rank-$k$
+approximation~\cite{Strang}, and the word vectors
+\begin{equation}\label{eq:svd}
+  M\approx U_k\Sigma_kW_k^{\top},
+  \qquad
+  E=U_k\Sigma_k^{1/2}\in\bR^{V\times k},
+  \qquad k=100 .
+\end{equation}
+As $k\ll V$ and $M$ enters only through products with blocks of vectors,
+iterative methods suit it far better than a dense SVD ($O(V^3)$ flops,
+40\,GB for $M$ alone).
+
+Accuracy is Spearman's $\rho$ between the cosines of rows of $E$ and the
+human scores of the 351 WordSim-353 pairs~\cite{Finkelstein} we can
+score, with Pearson's $r$ as a check. Success means (i)~$\rho$ at least
+CBOW's 0.627; (ii)~our SVD matching ARPACK, with $\rho$ within 0.005 and
+singular values within relative error $10^{-3}$; (iii)~our SVD being
+faster than ARPACK at that accuracy.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Methods}
+\label{sec:methods}
+
+\guide{Criteria B and C. At most two algorithms. For each: the key idea,
+explained in your own words; the central claims, proved or sketched
+(say which, and cite the source of any proof you do not give); the cost
+in flops and memory, as a function of the problem size; and the
+conditions under which it fails or becomes slow.
+\emph{Interim report 1}: the candidate approaches, their pros and cons,
+and their predicted cost.}
+
+Our SVD, Algorithm~\ref{alg:rsvd}, follows Algorithms~4.4 and~5.1
+of~\cite{Halko}: $M$ times a random block of $l=k+10$ columns captures
+most of the range of $M$, $q$ power iterations sharpen it, and the SVD
+of the small matrix $B=Q^{\top}M=\tilde U\Sigma W^{\top}$ gives
+$M\approx(Q\tilde U)\Sigma W^{\top}$.
+
+\begin{algorithm}[t]
+  \caption{Randomized truncated SVD with power iterations}\label{alg:rsvd}
+  \KwIn{sparse $M\in\bR^{V\times V}$, rank $k$, block size $l=k+10$,
+        number of power iterations $q$}
+  \KwOut{$U_k$, $\Sigma_k$, $W_k$ with $M\approx U_k\Sigma_kW_k^{\top}$}
+  Draw $\Omega\in\bR^{V\times l}$ with independent $N(0,1)$ entries\;
+  $Q\gets\operatorname{qr}(M\Omega)$\tcp*{one pass over $M$:
+    $2\nnz(M)\,l$ flops; QR: $2Vl^2$ flops}
+  \For{$j=1,\dots,q$}{
+    $Q\gets\operatorname{qr}(M^{\top}Q)$;\quad
+    $Q\gets\operatorname{qr}(MQ)$\tcp*{two passes and two QRs}
+  }
+  $B\gets Q^{\top}M$;\quad
+  $\tilde U\Sigma W^{\top}\gets\operatorname{svd}(B)$\tcp*{one pass;
+    SVD of an $l\times V$ matrix}
+  \Return{$U_k=(Q\tilde U)_{:,1:k}$, $\Sigma_k$, $W_k$}
+\end{algorithm}
+
+\noindent\textbf{Cost and failure mode.} With $2q+2$ passes over $M$,
+interim report~1 predicted $O(\nnz(M)\,l\,(2q+2))$ flops, and
+$8\nnz(M)+4(V+1)$ bytes for $M$ in CSR storage with float32 values. The power iterations work with
+$(MM^{\top})^qM$, whose singular values are $\sigma_i^{2q+1}$, so a
+discarded direction loses weight relative to $\sigma_i$ roughly like
+$(\sigma_{l+1}/\sigma_i)^{2q+1}$~\cite[Sec.~4.5]{Halko}. On a flat
+spectrum this is close to 1 for $i$ near $k$: we expect agreement with
+the library to a fixed tolerance only for singular values well separated
+from $\sigma_{l+1}$.
+
+\noindent\textbf{Reference and baseline.} SciPy's \texttt{svds} calls
+ARPACK, an implicitly restarted Lanczos method. Word2Vec (CBOW and
+Skip-gram, $d=100$, in Gensim~\cite{Rehurek}) was predicted to cost
+$O(E\,T\,s\,d)$ for $E$ epochs, $T$ tokens and $s$ negative samples, and
+three $V\times d$ float32 matrices of memory.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Implementation and experiments}
+\label{sec:experiments}
+
+\guide{Criterion D. What you implemented yourselves, and what you called
+from a library. The data, the benchmark and the metrics. Then the
+results: accuracy, the condition numbers of the matrices you actually
+factor, runtime against problem size next to the predicted cost, and the
+size or condition number at which a method stops working.
+\emph{Interim report 2}: a first implementation running on small data
+and one comparison with a library routine, with one figure.}
+
+\noindent\textbf{Setup.} We implemented \texttt{ml/ppmi\_svd.py} ourselves:
+the vocabulary, the sparse co-occurrence counts, the PPMI matrix,
+Algorithm~\ref{alg:rsvd} and the word vectors;
+\texttt{ml/train\_ppmi\_svd.py} runs it on text8 next to ARPACK and
+\texttt{ml/train\_word2vec.py} trains Word2Vec. From libraries we call
+NumPy (QR, SVD of $B$), SciPy (sparse products, \texttt{svds}), Gensim
+(Word2Vec, the WordSim-353 correlations) and, in the FastAPI backend of
+the editor, the NLTK tagger and WordNet. SciPy's sparse product runs on
+one core, Word2Vec on four threads. The README reproduces
+Table~\ref{tab:results} and Figure~\ref{fig:svd}.
+% TODO: add the hardware (CPU, RAM) and the versions of Python, NumPy,
+% SciPy and Gensim.
+
+\noindent\textbf{Tests.} The co-occurrence counts of a four-token corpus equal
+the hand count, and the PPMI of an $8\times 8$ count matrix equals the
+dense formula to $10^{-12}$. For a planted $300\times 200$ matrix of rank
+10 with $\sigma_1/\sigma_{10}=10^3$, the errors of the singular values,
+$\|U^{\top}U-I\|$ and the relative residual are all below $10^{-13}$; for
+a random sparse $400\times 300$ matrix, our rank-10 error is within 1\%
+of the Eckart--Young minimum. Twenty-four tests check the backend on
+handmade vectors. The two pairs we cannot score contain
+\textit{tableware} and \textit{seepage}, which occur once in text8.
+
+\begin{table}[t]
+  \centering
+  \caption{Models trained on text8 ($V=71{,}290$, dimension 100) and
+    evaluated on 351 of the 353 WordSim-353 pairs; single runs. Time:
+    training for Word2Vec; building $M$ plus the SVD for PPMI.}
+  \label{tab:results}
+  \begin{tabular}{lccr}
+    \toprule
+    Model & Spearman $\rho$ & Pearson $r$ & Time (s) \\
+    \midrule
+    Word2Vec CBOW               & 0.627 & 0.61  & 31 \\
+    Word2Vec Skip-gram          & 0.688 & 0.675 & 93 \\
+    PPMI + ARPACK \texttt{svds} & 0.662 & 0.643 & 5 + 20.9 \\
+    PPMI + our SVD, $q=2$       & 0.651 & 0.631 & 5 + 11.3 \\
+    PPMI + our SVD, $q=4$       & 0.659 & 0.639 & 5 + 17.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\linewidth]{svd_vs_arpack}
+  \caption{Our randomized SVD against ARPACK on $M$ (22.95 million
+    nonzeros), $k=100$, $l=110$. (a)~Relative error of the top 100
+    singular values: the leading ones reach machine precision, but the
+    error grows with the index. (b)~Time against the number of passes
+    over $M$: the points lie on the predicted line through the origin;
+    the labels give $\rho$.}
+  \label{fig:svd}
+\end{figure}
+
+\noindent\textbf{Results.} PPMI with SVD reaches $\rho=0.662$ with ARPACK and
+0.659 with our SVD at $q=4$, between CBOW and Skip-gram
+(Table~\ref{tab:results}); all correlations are significant
+($p<10^{-39}$). Word2Vec's numbers vary by about $\pm0.01$ between runs,
+far less than Skip-gram's lead of 0.061 over CBOW, so the editor uses
+Skip-gram. Figure~\ref{fig:svd}(a) shows the predicted failure mode:
+$\sigma_1$ agrees with ARPACK to $10^{-15}$ at $q=4$, but $\sigma_{10}$
+only to $7\cdot10^{-7}$, $\sigma_{50}$ to 0.6\% and $\sigma_{100}$ to
+7\%, as $\sigma_{100}/\sigma_{90}=0.975$. The word vectors are less
+sensitive: $\rho$ comes within 0.011 of ARPACK's at $q=2$ and 0.003 at
+$q=4$, while $q=0$ fails ($\rho=0.294$).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+\guide{Criteria C and D. Did the experiments confirm the predicted cost
+and failure modes? Explain every surprise. What did not work, and why?
+An honest explanation of a failure earns credit; a clean result with no
+explanation does not.}
+
+\noindent\textbf{Confirmed predictions.} In Figure~\ref{fig:svd}(b) the times lie
+on a line through the origin, 1.81\,s per pass, as $O(\nnz(M)\,l\,(2q+2))$ predicts. A pass is
+$2\nnz(M)\,l=5.1\cdot10^9$ flops, about 2.8\,Gflop/s on one core; the QR
+after it ($2Vl^2=1.7\cdot10^9$ flops) changes the time per pass, not the
+proportionality. We store float64 for an accurate comparison with
+ARPACK, and $12\nnz(M)+4(V+1)=275.7$\,MB is exactly the measured size.
+One Word2Vec $V\times d$ matrix measures exactly the predicted
+28{,}516{,}000 bytes.
+
+\noindent\textbf{Failed prediction.} $O(E\,T\,s\,d)$ implies equal times for
+CBOW and Skip-gram, but Skip-gram took 3.0 times longer. The formula
+misses the window: Skip-gram repeats the $s+1$ dot products for each of
+the $2b$ context words of a token, CBOW once for their average. With
+$s=5$ and Gensim's average window $b=3$, counting operations gives 2.2
+times more work.
+
+\noindent\textbf{Limitations.} At $q=4$ our SVD saves only 15\% of ARPACK's
+time. The times are single runs, and with 351 pairs the gap of 0.026
+between Skip-gram and PPMI may be sampling noise. Both models measure
+relatedness, not synonymy: in the editor ``quickly'' suggests
+``slowly''.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+\label{sec:conclusion}
+
+\guide{What you achieved, the main difficulties, and what you would do
+next. Half a page is enough.}
+
+Criterion (i) is met; (ii) is met for $\rho$ at $q=4$, but only the
+first 34 of the 100 singular values are within $10^{-3}$ (11 at $q=2$);
+(iii) is met only barely, 17.8\,s against ARPACK's 20.9\,s.
+
+\ifnum\stage<3
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Plan and division of work}
+\label{sec:plan}
+
+\guide{Interim reports only; this section disappears from the final
+report. \emph{Interim report 1}: the planned steps and who does what.
+\emph{Interim report 2}: what is not working yet, any change of plan,
+and the outline of the final report.}
+
+\noindent\textbf{Next steps.} More oversampling ($l=2k$), the angles between
+our singular subspace and ARPACK's, and a comparison at equal accuracy;
+varying $k$ and the exponent $p$ in $E=U_k\Sigma_k^p$~\cite{LevyDagan};
+repeated Word2Vec runs and bootstrap confidence intervals for $\rho$ and
+the differences between models. The editor integration is now part of
+the plan. The final report adds the abstract, the error bound of the
+randomized SVD and results for several $q$ and $l$.
+
+\noindent\textbf{Division of work.} Liubomyr Smerek: the SVD experiments
+and the choice of $k$ and $p$, by December~14. Oksana Kukalets:
+confidence intervals and model comparison by December~16, tests and the
+final report by December~21. Oleksandr Kornienko: repeated Word2Vec runs
+and the best model in the editor by December~18. All members record the
+presentation by December~21, each presenting their own part.
+\fi
+
+\bodyend
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  References (not counted)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Cite only sources you have actually read. Give a DOI or a link where
+% one exists. Cite the datasets and the main software you used.
+\begin{thebibliography}{9}
+
+\bibitem{Finkelstein}
+Finkelstein, L., Gabrilovich, E., Matias, Y., Rivlin, E., Solan, Z., Wolfman, G., \& Ruppin, E. (2002).
+Placing search in context: The concept revisited.
+\emph{ACM Transactions on Information Systems}, \emph{20}(1), 116--131.
+\url{https://doi.org/10.1145/503104.503110}
+
+\bibitem{Halko}
+Halko, N., Martinsson, P.-G., \& Tropp, J. A. (2011).
+Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions.
+\emph{SIAM Review}, \emph{53}(2), 217--288.
+\url{https://doi.org/10.1137/090771806}
+
+\bibitem{Levy}
+Levy, O., \& Goldberg, Y. (2014).
+Neural word embedding as implicit matrix factorization.
+In \emph{Advances in Neural Information Processing Systems} (Vol.~27, pp.~2177--2185).
+\url{https://proceedings.neurips.cc/paper_files/paper/2014/file/b78666971ceae55a8e87efb7cbfd9ad4-Paper.pdf}
+
+\bibitem{LevyDagan}
+Levy, O., Goldberg, Y., \& Dagan, I. (2015).
+Improving distributional similarity with lessons learned from word embeddings.
+\emph{Transactions of the Association for Computational Linguistics}, \emph{3}, 211--225.
+\url{https://doi.org/10.1162/tacl_a_00134}
+
+\bibitem{Mikolov}
+Mikolov, T., Chen, K., Corrado, G., \& Dean, J. (2013).
+Efficient estimation of word representations in vector space.
+\emph{arXiv preprint arXiv:1301.3781}.
+\url{https://arxiv.org/abs/1301.3781}
+
+\bibitem{Rehurek}
+\v{R}eh\r{u}\v{r}ek, R., \& Sojka, P. (2010).
+Software framework for topic modelling with large corpora.
+In \emph{Proceedings of the LREC 2010 Workshop on New Challenges for NLP Frameworks} (pp.~45--50). ELRA.
+\url{http://is.muni.cz/publication/884893/en}
+
+\bibitem{Strang}
+Strang, G. (2016).
+The singular value decomposition (SVD).
+In \emph{Introduction to linear algebra} (5th ed., pp.~364--400).
+Wellesley-Cambridge Press.
+
+\end{thebibliography}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  Appendices (not counted)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\ifnum\stage=3
+\appendix
+
+\section{Contribution statement}
+
+\guide{Required. Who did what, agreed by all members. Staff may adjust
+an individual grade if contributions are clearly unequal.}
+
+\noindent
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+  \toprule
+  Member & Contribution \\
+  \midrule
+  A.~A.~Lovelace & \dots \\
+  C.~Babbage     & \dots \\
+  \bottomrule
+\end{tabularx}
+
+\section{AI-use statement}
+
+\guide{Required. Which AI tools you used and for what: code, language
+editing, finding literature. Every member must be able to explain every
+equation and every line of the core code. If you used none, say so.}
+
+\section{Additional results}
+
+\guide{Optional. Proofs, extra figures and tables that support the main
+text. Reviewers are not required to read the appendices, so everything
+needed to follow the report belongs in the main body.}
+\fi
+
+\end{document}
