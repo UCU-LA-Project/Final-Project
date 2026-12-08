@@ -1,0 +1,6 @@
+model,power_iters,passes_over_A,svd_seconds,max_rel_sigma_error,spearman,pearson,oov_percent
+arpack,,,20.9,0.0e+00,0.662,0.643,0.6
+randomized_q0,0,2,3.8,6.1e-01,0.294,0.313,0.6
+randomized_q1,1,4,7.3,2.9e-01,0.619,0.601,0.6
+randomized_q2,2,6,11.3,1.6e-01,0.651,0.631,0.6
+randomized_q4,4,10,17.8,6.8e-02,0.659,0.639,0.6

@@ -26,7 +26,7 @@ def download_text8():
     archive.unlink()
 
 
-def evaluate_vectors(name: str, kv: KeyedVectors, train_seconds: int = 0) -> dict:
+def evaluate_vectors(name: str, kv: KeyedVectors, train_seconds: int | None = None) -> dict:
     pearson, spearman, oov = kv.evaluate_word_pairs(WORDSIM)
     return {
         "model": name,
@@ -46,6 +46,14 @@ def train(name: str, sg: int, corpus, kv_path: Path) -> dict:
     return evaluate_vectors(name, model.wv, train_seconds=seconds)
 
 
+def previous_results() -> dict:
+    """Rows of the last run, by model; kept for a model that is loaded instead of trained."""
+    if not RESULTS.exists():
+        return {}
+    with RESULTS.open(newline="") as file:
+        return {row["model"]: row for row in csv.DictReader(file)}
+
+
 def main():
     if not TEXT8.exists():
         download_text8()
@@ -53,20 +61,25 @@ def main():
     MODELS.mkdir(exist_ok=True)
     RESULTS.parent.mkdir(exist_ok=True)
 
+    # Training is not deterministic (4 threads), so a row of the results always describes the
+    # run that trained the model: it changes only when the model is retrained.
+    previous = previous_results()
     rows = []
     for name, sg in [("cbow", 0), ("skipgram", 1)]:
         kv_path = MODELS / f"{name}.kv"
-        if kv_path.exists():
-            print(f"Skipping {name}: {kv_path.name} already exists")
-            kv = KeyedVectors.load(str(kv_path))
-            row = evaluate_vectors(name, kv, train_seconds=0)
-        else:
+        if not kv_path.exists():
             row = train(name, sg, corpus, kv_path)
+        elif name in previous:
+            print(f"Skipping {name}: {kv_path.name} exists, keeping its results (delete it to retrain)")
+            row = previous[name]
+        else:
+            print(f"Skipping {name}: {kv_path.name} exists, training time unknown")
+            row = evaluate_vectors(name, KeyedVectors.load(str(kv_path)))
         print(row)
         rows.append(row)
 
     with RESULTS.open("w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(f"Saved {RESULTS.relative_to(ROOT)}")
