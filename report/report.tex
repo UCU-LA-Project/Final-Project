@@ -291,7 +291,7 @@ iterative methods suit it far better than a dense SVD ($O(V^3)$ flops,
 Accuracy is Spearman's $\rho$ between the cosines of rows of $E$ and the
 human scores of the 351 WordSim-353 pairs~\cite{Finkelstein} we can
 score, with Pearson's $r$ as a check. Success means (i)~$\rho$ at least
-CBOW's 0.627; (ii)~our SVD matching ARPACK, with $\rho$ within 0.005 and
+CBOW's 0.627 (our first run); (ii)~our SVD matching ARPACK, with $\rho$ within 0.005 and
 singular values within relative error $10^{-3}$; (iii)~our SVD being
 faster than ARPACK at that accuracy.
 
@@ -369,8 +369,8 @@ NumPy (QR, SVD of $B$), SciPy (sparse products, \texttt{svds}), Gensim
 the editor, the NLTK tagger and WordNet. SciPy's sparse product runs on
 one core, Word2Vec on four threads. The README reproduces
 Table~\ref{tab:results} and Figure~\ref{fig:svd}.
-% TODO: add the hardware (CPU, RAM) and the versions of Python, NumPy,
-% SciPy and Gensim.
+The SVD was timed on an Apple M1 Pro (16\,GB) and an M1 (8\,GB), Word2Vec
+on the M1 (Python 3.13, NumPy 2.5.5, SciPy 1.18.1, Gensim 4.4.0).
 
 \noindent\textbf{Tests.} The co-occurrence counts of a four-token corpus equal
 the hand count, and the PPMI of an $8\times 8$ count matrix equals the
@@ -385,18 +385,19 @@ handmade vectors. The two pairs we cannot score contain
 \begin{table}[t]
   \centering
   \caption{Models trained on text8 ($V=71{,}290$, dimension 100) and
-    evaluated on 351 of the 353 WordSim-353 pairs; single runs. Time:
-    training for Word2Vec; building $M$ plus the SVD for PPMI.}
+    evaluated on 351 of the 353 WordSim-353 pairs. Word2Vec: mean $\pm$
+    standard deviation over 5 seeds. Time: training for Word2Vec; building
+    $M$ plus the SVD for PPMI (M1 Pro: single run; M1: median of 3).}
   \label{tab:results}
-  \begin{tabular}{lccr}
+  \begin{tabular}{lccrr}
     \toprule
-    Model & Spearman $\rho$ & Pearson $r$ & Time (s) \\
+    Model & Spearman $\rho$ & Pearson $r$ & M1 Pro (s) & M1 (s) \\
     \midrule
-    Word2Vec CBOW               & 0.627 & 0.61  & 31 \\
-    Word2Vec Skip-gram          & 0.688 & 0.675 & 93 \\
-    PPMI + ARPACK \texttt{svds} & 0.662 & 0.643 & 5 + 20.9 \\
-    PPMI + our SVD, $q=2$       & 0.651 & 0.631 & 5 + 11.3 \\
-    PPMI + our SVD, $q=4$       & 0.659 & 0.639 & 5 + 17.8 \\
+    Word2Vec CBOW               & $0.620\pm0.008$ & $0.609\pm0.006$ & -- & 27 \\
+    Word2Vec Skip-gram          & $0.686\pm0.005$ & $0.671\pm0.004$ & -- & 87 \\
+    PPMI + ARPACK \texttt{svds} & 0.662 & 0.643 & 5 + 20.9 & 5 + 24.4 \\
+    PPMI + our SVD, $q=2$       & 0.651 & 0.631 & 5 + 11.3 & 5 + 12.6 \\
+    PPMI + our SVD, $q=4$       & 0.659 & 0.639 & 5 + 17.8 & 5 + 19.8 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -407,7 +408,7 @@ handmade vectors. The two pairs we cannot score contain
   \caption{Our randomized SVD against ARPACK on $M$ (22.95 million
     nonzeros), $k=100$, $l=110$. (a)~Relative error of the top 100
     singular values: the leading ones reach machine precision, but the
-    error grows with the index. (b)~Time against the number of passes
+    error grows with the index. (b)~Time on the M1 Pro against the number of passes
     over $M$: the points lie on the predicted line through the origin;
     the labels give $\rho$.}
   \label{fig:svd}
@@ -416,9 +417,8 @@ handmade vectors. The two pairs we cannot score contain
 \noindent\textbf{Results.} PPMI with SVD reaches $\rho=0.662$ with ARPACK and
 0.659 with our SVD at $q=4$, between CBOW and Skip-gram
 (Table~\ref{tab:results}); all correlations are significant
-($p<10^{-39}$). Word2Vec's numbers vary by about $\pm0.01$ between runs,
-far less than Skip-gram's lead of 0.061 over CBOW, so the editor uses
-Skip-gram. Figure~\ref{fig:svd}(a) shows the predicted failure mode:
+($p<10^{-35}$). Over 5 seeds Skip-gram's worst $\rho$ (0.680) beats
+CBOW's best (0.625) and PPMI's 0.662, so the editor uses Skip-gram. Figure~\ref{fig:svd}(a) shows the predicted failure mode:
 $\sigma_1$ agrees with ARPACK to $10^{-15}$ at $q=4$, but $\sigma_{10}$
 only to $7\cdot10^{-7}$, $\sigma_{50}$ to 0.6\% and $\sigma_{100}$ to
 7\%, as $\sigma_{100}/\sigma_{90}=0.975$. The word vectors are less
@@ -444,14 +444,14 @@ One Word2Vec $V\times d$ matrix measures exactly the predicted
 28{,}516{,}000 bytes.
 
 \noindent\textbf{Failed prediction.} $O(E\,T\,s\,d)$ implies equal times for
-CBOW and Skip-gram, but Skip-gram took 3.0 times longer. The formula
+CBOW and Skip-gram, but Skip-gram took 3.2 times longer. The formula
 misses the window: Skip-gram repeats the $s+1$ dot products for each of
 the $2b$ context words of a token, CBOW once for their average. With
 $s=5$ and Gensim's average window $b=3$, counting operations gives 2.2
 times more work.
 
 \noindent\textbf{Limitations.} At $q=4$ our SVD saves only 15\% of ARPACK's
-time. The times are single runs, and with 351 pairs the gap of 0.026
+time on the M1 Pro and 19\% on the M1. With 351 pairs the gap of 0.024
 between Skip-gram and PPMI may be sampling noise. Both models measure
 relatedness, not synonymy: in the editor ``quickly'' suggests
 ``slowly''.
@@ -480,16 +480,15 @@ and the outline of the final report.}
 \noindent\textbf{Next steps.} More oversampling ($l=2k$), the angles between
 our singular subspace and ARPACK's, and a comparison at equal accuracy;
 varying $k$ and the exponent $p$ in $E=U_k\Sigma_k^p$~\cite{LevyDagan};
-repeated Word2Vec runs and bootstrap confidence intervals for $\rho$ and
-the differences between models. The editor integration is now part of
-the plan. The final report adds the abstract, the error bound of the
+bootstrap confidence intervals for $\rho$ and
+the differences between models. The final report adds the abstract, the error bound of the
 randomized SVD and results for several $q$ and $l$.
 
 \noindent\textbf{Division of work.} Liubomyr Smerek: the SVD experiments
 and the choice of $k$ and $p$, by December~14. Oksana Kukalets:
 confidence intervals and model comparison by December~16, tests and the
 final report by December~21. Oleksandr Kornienko: repeated Word2Vec runs
-and the best model in the editor by December~18. All members record the
+and the best model in the editor (done). All members record the
 presentation by December~21, each presenting their own part.
 \fi
 

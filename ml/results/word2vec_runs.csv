@@ -1,0 +1,11 @@
+model,seed,spearman,pearson,train_seconds
+cbow,1,0.621,0.61,27
+skipgram,1,0.684,0.671,88
+cbow,2,0.624,0.609,28
+skipgram,2,0.685,0.669,87
+cbow,3,0.625,0.616,27
+skipgram,3,0.68,0.666,87
+cbow,4,0.607,0.6,27
+skipgram,4,0.694,0.678,88
+cbow,5,0.625,0.61,27
+skipgram,5,0.688,0.672,87

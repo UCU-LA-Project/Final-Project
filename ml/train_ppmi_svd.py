@@ -9,6 +9,7 @@ our randomized SVD for several numbers of power iterations q, and writes
 """
 
 import csv
+import os
 import time
 
 import numpy as np
@@ -26,7 +27,7 @@ POWER = 0.5        # E = U_k Σ_k^0.5
 POWER_ITERS = [0, 1, 2, 4]
 SAVED_Q = 2
 SEED = 42
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "results" / os.getenv("RUN", "")  # RUN=name writes to results/name
 
 
 def timed(function, *args, **kwargs):

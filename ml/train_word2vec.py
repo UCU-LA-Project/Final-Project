@@ -38,9 +38,9 @@ def evaluate_vectors(name: str, kv: KeyedVectors, train_seconds: int | None = No
     }
 
 
-def train(name: str, sg: int, corpus, kv_path: Path) -> dict:
+def train(name: str, sg: int, corpus, kv_path: Path, seed: int = 42) -> dict:
     start = time.time()
-    model = Word2Vec(corpus, sg=sg, workers=4, seed=42)
+    model = Word2Vec(corpus, sg=sg, workers=4, seed=seed)
     seconds = round(time.time() - start)
     model.wv.save(str(kv_path))
     return evaluate_vectors(name, model.wv, train_seconds=seconds)
