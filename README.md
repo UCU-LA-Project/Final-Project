@@ -19,7 +19,8 @@ Python 3.13; details in [ml/README.md](ml/README.md).
 cd ml
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python train_word2vec.py    # Table 1, Word2Vec rows -> results/word2vec_baseline.csv
+python train_word2vec.py    # the editor's Skip-gram model -> results/word2vec_baseline.csv
+python repeat_word2vec.py   # Table 1, Word2Vec rows -> results/word2vec_runs.csv
 python train_ppmi_svd.py    # Table 1, PPMI + SVD rows -> results/ppmi_svd.csv, results/ppmi_matrix.csv
 python plot_svd.py          # Figure 1 -> figures/svd_vs_arpack.pdf
 python -m pytest            # our code on small inputs with a known answer
