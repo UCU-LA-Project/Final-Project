@@ -9,7 +9,10 @@ Both models are trained on text8 and evaluated on WordSim-353 with Spearman ρ a
   ARPACK `svds` for comparison, and evaluates the vectors like the baseline.
 - `repeat_word2vec.py`: Word2Vec with five seeds, for the mean and spread of ρ, r and time.
 - `wordsim_cosines.py`: the cosines of every model on the test pairs, for the bootstrap.
+- `svd_experiments.py`: the choice of rank k and exponent p, our SVD over block sizes, power
+  iterations and seeds against ARPACK at several tolerances, and runtime against matrix size.
 - `plot_svd.py`: Figure 1, our SVD against ARPACK.
+- `plot_experiments.py`: Figure 2, accuracy against time and runtime against matrix size.
 - `tests/`: our code on small inputs with a known answer.
 
 ## Run
@@ -26,7 +29,9 @@ python train_word2vec.py         # the editor's model, seed 42 -> results/word2v
 python repeat_word2vec.py        # Word2Vec rows of Table 1 -> results/word2vec_runs.csv (~10 min)
 python train_ppmi_svd.py         # PPMI + SVD rows of Table 1 -> results/ppmi_*.csv (~1.5 min)
 python wordsim_cosines.py        # cosines of the saved models -> results/wordsim_cosines.csv
+python svd_experiments.py        # results/svd_k_and_p.csv, svd_runs.csv, svd_scaling.csv (~30 min)
 python plot_svd.py               # Figure 1 -> figures/svd_vs_arpack.pdf and .png
+python plot_experiments.py       # Figure 2 -> figures/svd_experiments.pdf and .png
 python -m pytest                 # tests on small inputs
 ```
 

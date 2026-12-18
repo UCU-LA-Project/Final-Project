@@ -22,7 +22,9 @@ pip install -r requirements.txt
 python train_word2vec.py    # the editor's Skip-gram model -> results/word2vec_baseline.csv
 python repeat_word2vec.py   # Table 1, Word2Vec rows -> results/word2vec_runs.csv
 python train_ppmi_svd.py    # Table 1, PPMI + SVD rows -> results/ppmi_svd.csv, results/ppmi_matrix.csv
+python svd_experiments.py   # choice of k and p, repeated SVD runs, scaling -> results/svd_*.csv
 python plot_svd.py          # Figure 1 -> figures/svd_vs_arpack.pdf
+python plot_experiments.py  # Figure 2 -> figures/svd_experiments.pdf
 python -m pytest            # our code on small inputs with a known answer
 ```
 
