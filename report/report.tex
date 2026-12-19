@@ -22,9 +22,9 @@
 %%
 %% PAGE LIMITS (counted automatically; see the end of the log file)
 %%   Interim reports 1 and 2: 2 pages, project card included.
-%%   Final report: at most 10 pages from the abstract to the end of the
-%%   Conclusion, figures and tables included. The title page, the
-%%   references and the appendices are not counted.
+%%   Final report: at most 8 pages from the abstract to the end of the
+%%   Conclusion. The title page, the references and the appendices are not
+%%   counted.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentclass[11pt,a4paper]{article}
@@ -65,9 +65,9 @@
 % Stage of the report: 1 = interim report 1 (scoping memo),
 %                      2 = interim report 2 (working baseline),
 %                      3 = final report
-\newcommand{\stage}{2}
+\newcommand{\stage}{3}
 
-\newcommand{\reporttitle}{Words relatedness: PPMI plus SVD versus Word2Vec [SVD]}
+\newcommand{\reporttitle}{Word Relatedness: PPMI and Randomized SVD versus Word2Vec}
 \newcommand{\shorttitle}{Words relatedness}
 \newcommand{\reportauthors}{Oksana \textsc{Kukalets}\\
   Oleksandr \textsc{Kornienko}\\
@@ -81,7 +81,7 @@
 \newcommand{\cardalgorithms}{PPMI matrix optimization with SVD, Gensim's Word2Vec model}
 \newcommand{\carddata}{text8, WordSim-353}
 \newcommand{\cardcode}{\url{https://github.com/UCU-LA-Project/Final-Project}}
-\newcommand{\cardvideo}{\url{https://link-to-your-recording}} % final only
+\newcommand{\cardvideo}{\url{https://drive.google.com/drive/folders/1VjrOsnwG7EMpK4OFj7c4vRdjlFZibj66?usp=sharing}} % final only
 
 % Guidance boxes: set \showguidefalse before you submit.
 \newif\ifshowguide
@@ -159,7 +159,7 @@
   \end{tabularx}\par}
 
 % Page counting: the main body runs from \bodystart to \bodyend
-\newcommand{\pagelimit}{\ifnum\stage=3 10\else 2\fi}
+\newcommand{\pagelimit}{\ifnum\stage=3 8\else 2\fi}
 \newcommand{\bodystart}{\label{body-start}}
 \newcommand{\bodyend}{\label{body-end}}
 \AtEndDocument{%
@@ -212,8 +212,7 @@
 \guide{Five to eight sentences: the problem, the linear-algebra object,
 the methods you compared, the main quantitative result, and the main
 limitation. Write it last.}
-We compare two algorithms for completing a partially observed ratings
-matrix by a matrix of low rank~\cite[Sec.~III.5]{Strang}.
+We represent words from text8 by low-dimensional vectors obtained from a positive pointwise mutual information (PPMI) matrix. We compare our randomized truncated SVD with SciPy's ARPACK solver and use Word2Vec as a predictive baseline, evaluating all models on the 351 scorable pairs in WordSim-353. On five Word2Vec seeds, Skip-gram achieves mean Spearman correlation \(0.684\), while CBOW achieves \(0.626\); a single ARPACK run gives \(0.662\), and our \(q=4\) randomized SVD gives \(0.659\). The randomized SVD with \(q=2\) is faster than ARPACK on the measured machine, but misses the target for singular-value accuracy; at \(q=4\), the correlation is closer but the factorization is slower than ARPACK. The top-100 spectrum is flat near its truncation boundary, explaining the slow convergence. Thus, the experiments do not establish a setting that simultaneously matches ARPACK's accuracy and improves its runtime.
 \end{abstract}
 
 \else
@@ -245,20 +244,9 @@ without a good one? Give a short overview of the approaches in the
 literature and say which ones you chose and why.
 \emph{Interim report 1}: half a page.}
 
-Given a text corpus, we want a vector for every word whose cosines
-measure how related the words are; our text editor uses them to suggest
-related words for a selected word. Count-based methods factor a sparse
-word--context matrix by a truncated SVD; predictive ones, such as
-Word2Vec~\cite{Mikolov}, train a shallow network that implicitly factors
-a shifted PMI matrix~\cite{Levy}. We factor the PPMI matrix of text8 with
-our own randomized SVD~\cite{Halko} and compare it with ARPACK and
-Word2Vec.
+Given a text corpus, we seek a vector for each word so cosine similarity can be used to rank related words. Count-based methods build and factor a word--context matrix, while predictive methods such as Word2Vec learn vectors from context prediction~\cite{Mikolov,Levy}. We build a PPMI matrix from text8~\cite{Text8} and compare our randomized truncated SVD~\cite{Halko} with SciPy's ARPACK solver; Word2Vec provides a predictive benchmark. This representation is useful when an application needs compact word vectors rather than storing and searching raw corpus contexts.
 
-\noindent\textbf{Response to the feedback on interim report 1.} We select no
-keywords: the matrix covers all $V=71{,}290$ words that occur at least 5
-times in text8. This is Word2Vec's vocabulary, which keeps the comparison
-fair and covers 351 of the 353 test pairs; in sparse storage the matrix
-takes only 276\,MB. The success criteria below are now quantitative.
+The vocabulary contains all 71,290 words occurring at least five times, matching the Word2Vec vocabulary. All three saved models score 351 of the 353 WordSim-353 pairs (0.6\% OOV); the two unscored pairs are excluded from comparisons.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Linear-algebra formulation}
@@ -270,30 +258,37 @@ symmetric, positive definite, low rank), the unknowns, and what you need
 to do with the matrix. Explain why this structure suggests your methods.
 \emph{Interim report 1}: this section is the core of the memo.}
 
-Let $M\in\bR^{V\times V}$ be the PPMI matrix,
-$M_{ij}=\max\bigl(0,\log\frac{P(i,j)}{P(i)P(j)}\bigr)$, with the
-probabilities estimated from the co-occurrence counts of word $i$ and
-context word $j$ in text8. $M$ is sparse (22.95 million nonzeros, 0.45\%
-of its entries), nonnegative and not symmetric, and its spectrum is flat:
-$\sigma_1/\sigma_{100}=10.2$, and the top 100 singular values hold only
-8.6\% of $\|M\|_F^2$. We need the truncated SVD, the best rank-$k$
-approximation~\cite{Strang}, and the word vectors
+Let $C_{ij}$ count occurrences of context word $j$ within a symmetric
+five-token window of word $i$. Although $C=C^\top$, the smoothed context
+marginal used below makes $M$ nonsymmetric. For $D=\sum_{ij}C_{ij}$,
+$P(i,j)=C_{ij}/D$, $P(i)=\sum_j C_{ij}/D$, and
+$P_{0.75}(j)=(\sum_i C_{ij})^{0.75}/\sum_c(\sum_i C_{ic})^{0.75}$, the
+matrix is
+\[
+  M_{ij}=\max\left(0,\log\frac{P(i,j)}{P(i)P_{0.75}(j)}\right).
+\]
+It is a nonnegative sparse matrix of size $V=71{,}290$, with 22.95
+million nonzeros (0.452\% density). The leading spectral ratio
+$\sigma_1/\sigma_{100}=10.16$ and the top 100 singular values contain
+8.6\% of $\|M\|_F^2$. We seek a rank-$k$ approximation, optimal in
+Frobenius norm by the Eckart--Young theorem~\cite{Strang}, then form word
+vectors
 \begin{equation}\label{eq:svd}
   M\approx U_k\Sigma_kW_k^{\top},
   \qquad
   E=U_k\Sigma_k^{1/2}\in\bR^{V\times k},
   \qquad k=100 .
 \end{equation}
-As $k\ll V$ and $M$ enters only through products with blocks of vectors,
-iterative methods suit it far better than a dense SVD ($O(V^3)$ flops,
-40\,GB for $M$ alone).
-
-Accuracy is Spearman's $\rho$ between the cosines of rows of $E$ and the
-human scores of the 351 WordSim-353 pairs~\cite{Finkelstein} we can
-score, with Pearson's $r$ as a check. Success means (i)~$\rho$ at least
-CBOW's 0.627 (our first run); (ii)~our SVD matching ARPACK, with $\rho$ within 0.005 and
-singular values within relative error $10^{-3}$; (iii)~our SVD being
-faster than ARPACK at that accuracy.
+Here $U_k,\Sigma_k,W_k$ are the leading singular triplets; the exponent
+$1/2$ is the symmetric weighting used for PPMI embeddings~\cite{LevyDagan}.
+The main
+WordSim evaluation uses the symmetric split shown above; the separate
+rank/power experiment also tests $E=U_k\Sigma_k^p$. We compare model
+cosines with the human relatedness ratings using Spearman's $\rho$ and
+Pearson's $r$~\cite{Finkelstein}; Spearman is primary because the ratings
+are ordinal. Our targets are: exceed CBOW's five-seed mean $\rho=0.626$;
+match ARPACK within $0.005$ in $\rho$ and $10^{-3}$ maximum relative
+singular-value error; and be faster than ARPACK at that accuracy.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Methods}
@@ -308,14 +303,20 @@ conditions under which it fails or becomes slow.
 and their predicted cost.}
 
 Our SVD, Algorithm~\ref{alg:rsvd}, follows Algorithms~4.4 and~5.1
-of~\cite{Halko}: $M$ times a random block of $l=k+10$ columns captures
-most of the range of $M$, $q$ power iterations sharpen it, and the SVD
-of the small matrix $B=Q^{\top}M=\tilde U\Sigma W^{\top}$ gives
-$M\approx(Q\tilde U)\Sigma W^{\top}$.
+of~\cite{Halko}. A Gaussian test block $\Omega$ probes the range of $M$;
+orthogonalizing $M\Omega$ gives $Q$. Each power iteration alternates
+products with $M^\top$ and $M$, with QR orthogonalization after each
+product, so directions are weighted by $\sigma_i^{2q+1}$. The small
+matrix $B=Q^\top M$ is then decomposed and lifted back to the original
+space. For fixed $Q$, truncating the SVD of $B$ gives the best rank-$k$
+approximation within that sampled subspace; the randomized range finder
+is what makes this a useful approximation to the global truncated SVD.
+The gap between retained and discarded singular values controls how
+quickly the subspace converges~\cite{Halko}.
 
 \begin{algorithm}[t]
   \caption{Randomized truncated SVD with power iterations}\label{alg:rsvd}
-  \KwIn{sparse $M\in\bR^{V\times V}$, rank $k$, block size $l=k+10$,
+  \KwIn{sparse $M\in\bR^{V\times V}$, rank $k$, block size $l$ (default $k+10$),
         number of power iterations $q$}
   \KwOut{$U_k$, $\Sigma_k$, $W_k$ with $M\approx U_k\Sigma_kW_k^{\top}$}
   Draw $\Omega\in\bR^{V\times l}$ with independent $N(0,1)$ entries\;
@@ -331,21 +332,21 @@ $M\approx(Q\tilde U)\Sigma W^{\top}$.
   \Return{$U_k=(Q\tilde U)_{:,1:k}$, $\Sigma_k$, $W_k$}
 \end{algorithm}
 
-\noindent\textbf{Cost and failure mode.} With $2q+2$ passes over $M$,
-interim report~1 predicted $O(\nnz(M)\,l\,(2q+2))$ flops, and
-$8\nnz(M)+4(V+1)$ bytes for $M$ in CSR storage with float32 values. The power iterations work with
-$(MM^{\top})^qM$, whose singular values are $\sigma_i^{2q+1}$, so a
-discarded direction loses weight relative to $\sigma_i$ roughly like
-$(\sigma_{l+1}/\sigma_i)^{2q+1}$~\cite[Sec.~4.5]{Halko}. On a flat
-spectrum this is close to 1 for $i$ near $k$: we expect agreement with
-the library to a fixed tolerance only for singular values well separated
-from $\sigma_{l+1}$.
+\noindent\textbf{Cost and failure mode.} Each sparse block product costs
+about $2\nnz(M)l$ flops, and there are $2q+2$ products; QR costs
+$O(Vl^2)$ per orthogonalization and the reduced SVD costs $O(Vl^2)$.
+At $k=100,l=110,q=2$, the sparse products alone are about 30.3 billion
+flops. The CSR matrix uses 275.7 decimal MB (float64 data and 32-bit
+indices); a dense float64 $V\times V$ matrix would need about 40.7 GB.
+Power iterations amplify the ratio between singular directions as
+$(\sigma_i/\sigma_j)^{2q+1}$, but near a flat spectral boundary this
+amplification is weak. QR after each product controls numerical loss
+during iteration; it cannot remedy a small spectral gap.
 
-\noindent\textbf{Reference and baseline.} SciPy's \texttt{svds} calls
-ARPACK, an implicitly restarted Lanczos method. Word2Vec (CBOW and
-Skip-gram, $d=100$, in Gensim~\cite{Rehurek}) was predicted to cost
-$O(E\,T\,s\,d)$ for $E$ epochs, $T$ tokens and $s$ negative samples, and
-three $V\times d$ float32 matrices of memory.
+\noindent\textbf{Comparison methods.} SciPy's \texttt{svds} uses ARPACK,
+an implicitly restarted Lanczos method, as the library reference.
+Gensim's CBOW and Skip-gram Word2Vec~\cite{Mikolov,Rehurek} are the
+predictive benchmark, not a second factorization routine.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Implementation and experiments}
@@ -359,71 +360,136 @@ size or condition number at which a method stops working.
 \emph{Interim report 2}: a first implementation running on small data
 and one comparison with a library routine, with one figure.}
 
-\noindent\textbf{Setup.} We implemented \texttt{ml/ppmi\_svd.py} ourselves:
-the vocabulary, the sparse co-occurrence counts, the PPMI matrix,
-Algorithm~\ref{alg:rsvd} and the word vectors;
-\texttt{ml/train\_ppmi\_svd.py} runs it on text8 next to ARPACK and
-\texttt{ml/train\_word2vec.py} trains Word2Vec. From libraries we call
-NumPy (QR, SVD of $B$), SciPy (sparse products, \texttt{svds}), Gensim
-(Word2Vec, the WordSim-353 correlations) and, in the FastAPI backend of
-the editor, the NLTK tagger and WordNet. SciPy's sparse product runs on
-one core, Word2Vec on four threads. The README reproduces
-Table~\ref{tab:results} and Figure~\ref{fig:svd}.
-The SVD was timed on an Apple M1 Pro (16\,GB) and an M1 (8\,GB), Word2Vec
-on the M1 (Python 3.13, NumPy 2.5.5, SciPy 1.18.1, Gensim 4.4.0).
+\noindent\textbf{Implementation and setup.} We implemented vocabulary
+filtering, symmetric windowed co-occurrence counts, PPMI construction,
+randomized SVD, and vector construction in \texttt{ml/ppmi\_svd.py}.
+\texttt{train\_ppmi\_svd.py} evaluates our SVD against SciPy's
+\texttt{svds}. Word2Vec training and its five-seed repetition are
+implemented in \texttt{train\_word2vec.py} and
+\texttt{repeat\_word2vec.py}. NumPy supplies QR and dense SVD, SciPy
+sparse matrix operations and ARPACK, and Gensim Word2Vec and WordSim
+evaluation. The runs in \texttt{ml/results} were measured on an Acer
+Aspire 7 with 16\,GB RAM; Word2Vec uses four workers. The environment is
+Python 3.13 with NumPy 2.5.5, SciPy 1.18.1 and Gensim 4.4.0.
+Commands in \texttt{ml/README.md} regenerate the result files and figures.
 
-\noindent\textbf{Tests.} The co-occurrence counts of a four-token corpus equal
-the hand count, and the PPMI of an $8\times 8$ count matrix equals the
-dense formula to $10^{-12}$. For a planted $300\times 200$ matrix of rank
-10 with $\sigma_1/\sigma_{10}=10^3$, the errors of the singular values,
-$\|U^{\top}U-I\|$ and the relative residual are all below $10^{-13}$; for
-a random sparse $400\times 300$ matrix, our rank-10 error is within 1\%
-of the Eckart--Young minimum. Twenty-four tests check the backend on
-handmade vectors. The two pairs we cannot score contain
-\textit{tableware} and \textit{seepage}, which occur once in text8.
+\noindent\textbf{Tests.} The 20 tests under \texttt{ml/tests} include
+hand-counted co-occurrences, PPMI against a dense formula to
+$10^{-12}$, nonnegativity and asymmetry under context smoothing, and
+vocabulary/OOV cases. For a planted rank-10 matrix of size
+$300\times200$ with $\sigma_1/\sigma_{10}=10^3$, singular values,
+orthogonality and reconstruction residual are checked below $10^{-13}$.
+For a sparse $400\times300$ test matrix, the rank-10 reconstruction error
+is within 1\% of the Eckart--Young optimum. The tests also check SVD
+repeatability with a fixed seed and the experiment/interval helpers.
 
 \begin{table}[t]
   \centering
-  \caption{Models trained on text8 ($V=71{,}290$, dimension 100) and
-    evaluated on 351 of the 353 WordSim-353 pairs. Word2Vec: mean $\pm$
-    standard deviation over 5 seeds. Time: training for Word2Vec; building
-    $M$ plus the SVD for PPMI (M1 Pro: single run; M1: median of 3).}
+  \caption{WordSim-353 scores on 351 scorable pairs with 100-dimensional
+    vectors. Word2Vec entries are mean $\pm$ sample SD over five seeds;
+    PPMI entries are single runs. Times are seconds on the same Acer
+    Aspire 7; PPMI matrix construction (4.7\,s counts + 1.4\,s PPMI) is
+    additional to the factorization time shown.}
   \label{tab:results}
-  \begin{tabular}{lccrr}
+  \begin{tabular}{lccr}
     \toprule
-    Model & Spearman $\rho$ & Pearson $r$ & M1 Pro (s) & M1 (s) \\
+    Model & Spearman $\rho$ & Pearson $r$ & Train/factor (s) \\
     \midrule
-    Word2Vec CBOW               & $0.620\pm0.008$ & $0.609\pm0.006$ & -- & 27 \\
-    Word2Vec Skip-gram          & $0.686\pm0.005$ & $0.671\pm0.004$ & -- & 87 \\
-    PPMI + ARPACK \texttt{svds} & 0.662 & 0.643 & 5 + 20.9 & 5 + 24.4 \\
-    PPMI + our SVD, $q=2$       & 0.651 & 0.631 & 5 + 11.3 & 5 + 12.6 \\
-    PPMI + our SVD, $q=4$       & 0.659 & 0.639 & 5 + 17.8 & 5 + 19.8 \\
+    Word2Vec CBOW               & $0.626\pm0.005$ & $0.612\pm0.005$ & $38.4\pm2.8$ \\
+    Word2Vec Skip-gram          & $0.684\pm0.004$ & $0.670\pm0.006$ & $118.4\pm6.7$ \\
+    PPMI + ARPACK \texttt{svds} & 0.662 & 0.643 & 32.6 \\
+    PPMI + randomized SVD, $q=2$ & 0.651 & 0.631 & 22.6 \\
+    PPMI + randomized SVD, $q=4$ & 0.659 & 0.639 & 37.2 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.85\linewidth]{svd_vs_arpack}
+  \includegraphics[width=0.92\linewidth]{../ml/figures/svd_vs_arpack}
   \caption{Our randomized SVD against ARPACK on $M$ (22.95 million
-    nonzeros), $k=100$, $l=110$. (a)~Relative error of the top 100
-    singular values: the leading ones reach machine precision, but the
-    error grows with the index. (b)~Time on the M1 Pro against the number of passes
-    over $M$: the points lie on the predicted line through the origin;
-    the labels give $\rho$.}
+    nonzeros), $k=100$, $l=110$, measured on the Acer Aspire 7.
+    (a)~Relative error of the leading singular values against ARPACK;
+    (b)~factorization time versus passes over $M$; labels give Spearman
+    $\rho$. At $q=4$, the final singular value still has 6.8\% relative
+    error, and the run is slower than ARPACK. Reproduce with
+    \texttt{train\_ppmi\_svd.py} and \texttt{plot\_svd.py}.}
   \label{fig:svd}
 \end{figure}
 
-\noindent\textbf{Results.} PPMI with SVD reaches $\rho=0.662$ with ARPACK and
-0.659 with our SVD at $q=4$, between CBOW and Skip-gram
-(Table~\ref{tab:results}); all correlations are significant
-($p<10^{-35}$). Over 5 seeds Skip-gram's worst $\rho$ (0.680) beats
-CBOW's best (0.625) and PPMI's 0.662, so the editor uses Skip-gram. Figure~\ref{fig:svd}(a) shows the predicted failure mode:
-$\sigma_1$ agrees with ARPACK to $10^{-15}$ at $q=4$, but $\sigma_{10}$
-only to $7\cdot10^{-7}$, $\sigma_{50}$ to 0.6\% and $\sigma_{100}$ to
-7\%, as $\sigma_{100}/\sigma_{90}=0.975$. The word vectors are less
-sensitive: $\rho$ comes within 0.011 of ARPACK's at $q=2$ and 0.003 at
-$q=4$, while $q=0$ fails ($\rho=0.294$).
+\noindent\textbf{Benchmark results.} The five-seed Word2Vec means are
+$\rho=0.626$ for CBOW and $0.684$ for Skip-gram; corresponding Pearson
+means are $0.612$ and $0.670$. PPMI + ARPACK reaches $(\rho,r)=(0.662,
+0.643)$. The randomized PPMI scores improve with $q$: for $q=0,1,2,4$,
+Spearman is $0.294,0.619,0.651,0.659$ and Pearson is
+$0.313,0.601,0.631,0.639$. The shared matrix construction costs 6.1\,s,
+so total PPMI times are 38.7\,s for ARPACK, 28.7\,s for $q=2$, and
+43.3\,s for $q=4$. Thus $q=2$ is faster but less accurate; $q=4$ is
+closer in correlation but slower. Figure~\ref{fig:svd} shows that the
+singular-value error grows towards the flat spectral tail.
+
+\noindent\textbf{Choice of rank and weighting.} In the ARPACK rank/power
+experiment, at $k=100$ the Spearman score is $0.677$ for $p=0$,
+$0.662$ for $p=0.5$, and $0.585$ for $p=1$. At $k=300$, these become
+$0.710$, $0.695$, and $0.607$. The $p=0.5$ split is retained in the
+main PPMI model, while these results show that weighting and rank affect
+the benchmark score; they are not interchangeable settings. The
+repeated $(l,q)$ experiment reports Spearman with $p=0$, unlike the
+$p=0.5$ scores in Table~\ref{tab:results}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\linewidth]{../ml/figures/svd_experiments}
+  \caption{Repeated SVD experiments, with $k=100$. Left: median time and
+    maximum relative singular-value error over five seeds; error bars
+    span minimum to maximum, not confidence intervals. Right: median
+    time over three seeds as the text8 prefix and PPMI matrix grow; the
+    dotted line is the fitted $t\propto\nnz(M)$ trend for our $l=110$,
+    $q=2$ run. The line is descriptive over the four tested sizes.
+    Reproduce with \texttt{svd\_experiments.py} and
+    \texttt{plot\_experiments.py}.}
+  \label{fig:experiments}
+\end{figure}
+
+\noindent Figure~\ref{fig:experiments} shows that the randomized method
+is faster at each tested matrix size for $l=110,q=2$, but the maximum
+relative error of its leading 100 singular values is about 16\% on the
+full matrix. Increasing to $q=4$ lowers that error to about 6.9\% on
+average across seeds, still far above the $10^{-3}$ target. With
+$l=200,q=4$, mean error falls further to 1.8\%, but mean factorization
+time rises to 59.6\,s, versus 32.8\,s for ARPACK at tolerance $10^{-4}$.
+For the scaling runs, the median randomized-SVD time rises from 3.80\,s
+at 4.47 million nonzeros to 21.83\,s at 22.95 million; the observed
+trend is consistent with the sparse-product cost over these tested sizes.
+
+\noindent\textbf{Uncertainty in benchmark comparisons.} The paired
+bootstrap resamples the same 351 word pairs for all models (10,000
+draws; 95\% percentile intervals). It gives Spearman intervals
+$[0.555,0.690]$ for CBOW, $[0.625,0.741]$ for Skip-gram, and
+$[0.582,0.712]$ for the saved $q=2$ PPMI model. The interval for
+Skip-gram minus PPMI includes zero for Spearman
+$([-0.007,0.077])$, while its Pearson difference interval excludes
+zero $([0.004,0.085])$. Pairwise evidence therefore depends on the
+correlation metric. These pair-resampling intervals are approximate:
+WordSim pairs share words, so they are not fully independent.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{../ml/figures/confidence_intervals}
+  \caption{95\% paired-bootstrap intervals from the cosine scores in
+    \texttt{wordsim\_cosines.csv}. Left: Pearson and Spearman correlation
+    with human ratings. Right: paired difference in correlation, with
+    zero marked by the dashed line. Intervals describe variation across
+    benchmark pairs conditional on the trained vectors. Reproduce with
+    \texttt{wordsim\_cosines.py}, \texttt{confidence\_intervals.py}, and
+    \texttt{plot\_confidence\_intervals.py}.}
+  \label{fig:confidence}
+\end{figure}
+
+\noindent Figure~\ref{fig:confidence} visualizes why separate model
+intervals alone are not the comparison: the right panel gives paired
+differences directly, and the zero line distinguishes intervals that
+include zero from those that do not.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Discussion and limitations}
@@ -434,27 +500,42 @@ and failure modes? Explain every surprise. What did not work, and why?
 An honest explanation of a failure earns credit; a clean result with no
 explanation does not.}
 
-\noindent\textbf{Confirmed predictions.} In Figure~\ref{fig:svd}(b) the times lie
-on a line through the origin, 1.81\,s per pass, as $O(\nnz(M)\,l\,(2q+2))$ predicts. A pass is
-$2\nnz(M)\,l=5.1\cdot10^9$ flops, about 2.8\,Gflop/s on one core; the QR
-after it ($2Vl^2=1.7\cdot10^9$ flops) changes the time per pass, not the
-proportionality. We store float64 for an accurate comparison with
-ARPACK, and $12\nnz(M)+4(V+1)=275.7$\,MB is exactly the measured size.
-One Word2Vec $V\times d$ matrix measures exactly the predicted
-28{,}516{,}000 bytes.
+\noindent\textbf{Cost and stability.} The sparse matrix has 22.95 million
+nonzeros and takes 275.7\,MB in CSR. One block product at $l=110$ costs
+approximately $2\nnz(M)l=5.05$ billion floating-point operations; the
+$q=2$ algorithm makes six such products and five QR factorizations.
+Measured time over four growing prefixes follows an approximately
+linear trend with $\nnz(M)$, as expected for the sparse-product-dominated
+part, though the experiment is too small to establish an asymptotic law.
+The flat spectrum explains the accuracy failure: $\sigma_{100}/\sigma_{90}
+=0.975$ and the adjacent gap at $k=100$ is only
+$\sigma_{100}/\sigma_{101}=1.0035$. At $q=4,l=110$, only 33--34 of the
+first 100 singular values across the five seeds are within $10^{-3}$;
+the last singular value's error remains about 6.8\%. The subspace
+therefore converges slowly near the truncation boundary despite accurate
+leading singular values.
 
-\noindent\textbf{Failed prediction.} $O(E\,T\,s\,d)$ implies equal times for
-CBOW and Skip-gram, but Skip-gram took 3.2 times longer. The formula
-misses the window: Skip-gram repeats the $s+1$ dot products for each of
-the $2b$ context words of a token, CBOW once for their average. With
-$s=5$ and Gensim's average window $b=3$, counting operations gives 2.2
-times more work.
+\noindent\textbf{What the comparison establishes.} Five paired SVD seeds
+give a mean Spearman difference of $-0.0124$ for $q=2$ minus ARPACK,
+with 95\% $t$ interval $[-0.0255,0.0007]$; the interval includes zero.
+Its mean time advantage is 10.29\,s
+($[-11.32,-9.26]$\,s for randomized minus ARPACK). This does not meet
+the stricter point-estimate target of $\rho$ within 0.005, nor the
+singular-value target. At $q=4$, the single-run Spearman difference
+from ARPACK is $-0.003$, but the run takes 4.6\,s longer and still misses
+the singular-value tolerance. The speed/accuracy trade-off is therefore
+real in these measurements, not a simultaneous win.
 
-\noindent\textbf{Limitations.} At $q=4$ our SVD saves only 15\% of ARPACK's
-time on the M1 Pro and 19\% on the M1. With 351 pairs the gap of 0.024
-between Skip-gram and PPMI may be sampling noise. Both models measure
-relatedness, not synonymy: in the editor ``quickly'' suggests
-``slowly''.
+\noindent\textbf{Limitations.} Word2Vec scores vary by seed; five runs
+give a paired Skip-gram minus CBOW Spearman difference of $0.058$
+(95\% $t$ interval $[0.053,0.063]$). The WordSim bootstrap intervals
+condition on the trained vectors and resample pairs; repeated words
+make the independence assumption imperfect. Results describe one
+corpus, one benchmark and one laptop, and WordSim evaluates relatedness
+ratings rather than all possible meanings or uses of a word. Word2Vec
+correlations are stored rounded to three decimals, and the result files
+do not record peak training memory; seed-level precision and memory
+comparisons are therefore limited to the recorded metrics and CSR matrix.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusion}
@@ -463,9 +544,17 @@ relatedness, not synonymy: in the editor ``quickly'' suggests
 \guide{What you achieved, the main difficulties, and what you would do
 next. Half a page is enough.}
 
-Criterion (i) is met; (ii) is met for $\rho$ at $q=4$, but only the
-first 34 of the 100 singular values are within $10^{-3}$ (11 at $q=2$);
-(iii) is met only barely, 17.8\,s against ARPACK's 20.9\,s.
+The project produces 100-dimensional PPMI word vectors and a tested
+randomized truncated-SVD implementation, evaluated against both ARPACK
+and Word2Vec. The randomized method improves its WordSim score as power
+iterations increase, but the flat top-100 spectrum limits singular-value
+accuracy. At $q=2$, it is faster than ARPACK but misses the stated
+accuracy targets; at $q=4$, its correlation is within 0.005 of ARPACK
+but singular-value accuracy still fails and runtime is slower. No tested
+setting meets all three goals. Further work should focus on improving
+approximation near the clustered spectral boundary or changing the
+rank/weighting choice, and should validate on additional hardware and
+benchmarks before generalizing the runtime and quality conclusions.
 
 \ifnum\stage<3
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -543,6 +632,11 @@ The singular value decomposition (SVD).
 In \emph{Introduction to linear algebra} (5th ed., pp.~364--400).
 Wellesley-Cambridge Press.
 
+\bibitem{Text8}
+Mahoney, M. (n.d.).
+The text8 corpus.
+\url{https://mattmahoney.net/dc/text8.zip}
+
 \end{thebibliography}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -561,8 +655,9 @@ an individual grade if contributions are clearly unequal.}
   \toprule
   Member & Contribution \\
   \midrule
-  A.~A.~Lovelace & \dots \\
-  C.~Babbage     & \dots \\
+  O.~Kukalets & First interim report, confidence intervals, model comparison, tests, and final report \\
+  O.~Kornienko     & Second interim report, repeated Word2Vec runs and the best model in the editor \\
+  L.~Smerek     & Second interim report, the SVD experiments and the choice of k and p \\
   \bottomrule
 \end{tabularx}
 
@@ -572,11 +667,15 @@ an individual grade if contributions are clearly unequal.}
 editing, finding literature. Every member must be able to explain every
 equation and every line of the core code. If you used none, say so.}
 
-\section{Additional results}
+O.~Kukalets used Copilot Fusion to inspect the ML source files
+and result CSVs, verify reported calculations, and assist with drafting.
+The numerical results in the report are taken from the checked-in
+\texttt{ml/results} files; the authors are responsible for reviewing the
+final text and understanding the methods and code.
 
-\guide{Optional. Proofs, extra figures and tables that support the main
-text. Reviewers are not required to read the appendices, so everything
-needed to follow the report belongs in the main body.}
+O.~Kornienko used AI Codex Astra to scaffold the UI editor.
+
+L.~Smerek used Claude Opus 5.5 to modify the code and refine the second report.
 \fi
 
 \end{document}

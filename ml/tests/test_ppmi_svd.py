@@ -6,6 +6,19 @@ from scipy import sparse
 from ppmi_svd import build_vocab, cooccurrence, ppmi, randomized_svd, to_ids
 
 
+def test_build_vocab_filters_by_count_and_sorts_by_frequency():
+    tokens = "pear pear apple banana banana banana".split()
+
+    assert build_vocab(tokens, min_count=2) == ["banana", "pear"]
+
+
+def test_to_ids_drops_out_of_vocabulary_tokens():
+    ids = to_ids(["pear", "unknown", "banana"], ["banana", "pear"])
+
+    np.testing.assert_array_equal(ids, [1, 0])
+    assert ids.dtype == np.int32
+
+
 def test_cooccurrence_matches_hand_count():
     tokens = "a b a c".split()
     words = build_vocab(tokens, min_count=1)
@@ -33,6 +46,24 @@ def test_ppmi_matches_dense_formula():
     # Absolute tolerance: PMI is a difference of logs, accurate to ~1e-15 in absolute terms,
     # so an entry near 0 can differ by more than 1e-12 relatively.
     np.testing.assert_allclose(got, expected, rtol=0, atol=1e-12)
+
+
+def test_ppmi_with_smoothed_contexts_can_be_asymmetric():
+    counts = sparse.csr_array(
+        [[0, 10, 0], [10, 0, 1], [0, 1, 0]],
+        dtype=float,
+    )
+
+    result = ppmi(counts, alpha=0.75).toarray()
+
+    assert np.all(result >= 0)
+    assert not np.allclose(result, result.T)
+
+
+def test_cooccurrence_with_zero_window_is_empty():
+    counts = cooccurrence(np.array([0, 1, 0]), vocab_size=2, window=0)
+
+    assert counts.nnz == 0
 
 
 def test_randomized_svd_recovers_planted_factorization():
@@ -64,3 +95,15 @@ def test_randomized_svd_is_near_the_best_rank_k_error_on_a_sparse_matrix():
     error = np.linalg.norm(A.toarray() - (U * s) @ Vt)
 
     assert best <= error <= 1.01 * best
+
+
+def test_randomized_svd_is_reproducible_for_a_fixed_seed():
+    A = sparse.random_array(
+        (40, 30), density=0.2, rng=np.random.default_rng(7), format="csr"
+    )
+
+    first = randomized_svd(A, 5, power_iters=1, seed=13)
+    second = randomized_svd(A, 5, power_iters=1, seed=13)
+
+    for first_part, second_part in zip(first, second):
+        np.testing.assert_array_equal(first_part, second_part)
