@@ -1,0 +1,28 @@
+analysis,metric,comparison,n,estimate,ci_low,ci_high,finding
+wordsim_model,spearman,cbow,351,0.62625588,0.55451618,0.68952628,correlation CI excludes zero
+wordsim_model,spearman,skipgram,351,0.68692846,0.62509949,0.74140563,correlation CI excludes zero
+wordsim_model,spearman,ppmi_svd,351,0.6514969,0.58224315,0.71221113,correlation CI excludes zero
+wordsim_difference,spearman,cbow - skipgram,351,-0.060672578,-0.095196804,-0.026469326,difference CI excludes zero
+wordsim_difference,spearman,cbow - ppmi_svd,351,-0.02524102,-0.069858766,0.017925578,difference CI includes zero
+wordsim_difference,spearman,skipgram - ppmi_svd,351,0.035431558,-0.0070501101,0.07734074,difference CI includes zero
+wordsim_model,pearson,cbow,351,0.61418849,0.54779586,0.67572968,correlation CI excludes zero
+wordsim_model,pearson,skipgram,351,0.67588369,0.61970569,0.72776447,correlation CI excludes zero
+wordsim_model,pearson,ppmi_svd,351,0.63146648,0.5690764,0.68934151,correlation CI excludes zero
+wordsim_difference,pearson,cbow - skipgram,351,-0.061695196,-0.093981302,-0.029577219,difference CI excludes zero
+wordsim_difference,pearson,cbow - ppmi_svd,351,-0.017277987,-0.060294887,0.023248435,difference CI includes zero
+wordsim_difference,pearson,skipgram - ppmi_svd,351,0.044417209,0.0040367329,0.084803141,difference CI excludes zero
+word2vec_seed_model,spearman,cbow,5,0.6262,0.61990536,0.63249464,mean CI excludes zero
+word2vec_seed_model,pearson,cbow,5,0.6118,0.60526502,0.61833498,mean CI excludes zero
+word2vec_seed_model,train_seconds,cbow,5,38.4,34.932221,41.867779,mean CI excludes zero
+word2vec_seed_model,spearman,skipgram,5,0.6842,0.6787593,0.6896407,mean CI excludes zero
+word2vec_seed_model,pearson,skipgram,5,0.67,0.66292143,0.67707857,mean CI excludes zero
+word2vec_seed_model,train_seconds,skipgram,5,118.4,110.04295,126.75705,mean CI excludes zero
+word2vec_seed_difference,spearman,cbow - skipgram,5,-0.058,-0.063340599,-0.052659401,difference CI excludes zero
+word2vec_seed_difference,pearson,cbow - skipgram,5,-0.0582,-0.066121388,-0.050278612,difference CI excludes zero
+word2vec_seed_difference,train_seconds,cbow - skipgram,5,-80,-89.166475,-70.833525,difference CI excludes zero
+svd_seed_model,spearman,"ours q=2, l=110",5,0.6646,0.65153005,0.67766995,mean CI excludes zero
+svd_seed_model,seconds,"ours q=2, l=110",5,22.534,21.228758,23.839242,mean CI excludes zero
+svd_seed_model,spearman,ARPACK tol=1e-4,5,0.677,0.677,0.677,mean CI excludes zero
+svd_seed_model,seconds,ARPACK tol=1e-4,5,32.824,32.506634,33.141366,mean CI excludes zero
+svd_seed_difference,spearman,"ours q=2, l=110 - ARPACK tol=1e-4",5,-0.0124,-0.025469951,0.0006699513,difference CI includes zero
+svd_seed_difference,seconds,"ours q=2, l=110 - ARPACK tol=1e-4",5,-10.29,-11.322188,-9.257812,difference CI excludes zero

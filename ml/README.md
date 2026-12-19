@@ -30,6 +30,8 @@ python repeat_word2vec.py        # Word2Vec rows of Table 1 -> results/word2vec_
 python train_ppmi_svd.py         # PPMI + SVD rows of Table 1 -> results/ppmi_*.csv (~1.5 min)
 python wordsim_cosines.py        # cosines of the saved models -> results/wordsim_cosines.csv
 python svd_experiments.py        # results/svd_k_and_p.csv, svd_runs.csv, svd_scaling.csv (~30 min)
+python confidence_intervals.py   # results/confidence_intervals.csv
+python plot_confidence_intervals.py # figures/confidence_intervals.pdf and .png
 python plot_svd.py               # Figure 1 -> figures/svd_vs_arpack.pdf and .png
 python plot_experiments.py       # Figure 2 -> figures/svd_experiments.pdf and .png
 python -m pytest                 # tests on small inputs
@@ -42,5 +44,4 @@ Seeds are fixed. Word2Vec trains with 4 threads, so its scores still vary betwee
 (delete the model to retrain it and refresh its row). The SVD results are deterministic up to the
 timing. Gensim may print `Exception ignored in our_dot_float`: harmless, a dot product was exactly −1.
 
-The SVD times in `results/` were measured on an Apple M1 Pro (16 GB); the Word2Vec times and
-`results/m1_run*/` (`RUN=m1_run1 python train_ppmi_svd.py`) on an Apple M1 (8 GB).
+The SVD and the Word2Vec times in `results/` were measured on an Acer Aspire 7 (16 GB).
